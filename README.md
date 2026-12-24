@@ -9,6 +9,16 @@ Web-App für einen geordneten Trainingsplan aus Taktikaufgaben und Strategiepart
 
 Der Fortschritt liegt im Browser (`localStorage`). Taktik-Ergebnisse lassen sich mit Lichess-Anmeldung auf andere Geräte holen, Wiederholungen und Strategiepartien nicht.
 
+## Extra-Sets
+
+Eigene Aufgabensammlungen, zum Beispiel ein Test, lassen sich unter *Einstellungen → Extra-Sets* als Datei importieren. Sie bleiben auf dem Gerät und werden nicht an Lichess gemeldet. Die Datei entsteht aus einer PGN-Sammlung:
+
+```bash
+../.venv/bin/python tools/build_extra.py SAMMLUNG.pgn ZIEL.json --id test-2026 --title "Test 2026"
+```
+
+Fremde Aufgabensammlungen nicht in dieses öffentliche Repo legen.
+
 ## Entwicklung
 
 | Befehl | Wirkung |

@@ -236,6 +236,38 @@ const tests = {
     return page;
   },
 
+  async 'Extra-Set importieren, lösen, Fehler sammeln, nichts an Lichess melden'() {
+    const file = process.env.EXTRA ?? 'tests/extra-beispiel.json';
+    const extra = JSON.parse(readFileSync(file, 'utf8'));
+    const [first, second] = extra.sets[0].puzzles;
+    const { page, lichess } = await open({ state: { auth: { token: 'tok', user: 'Testkonto' } } });
+    await page.goto(`${URL_}#/einstellungen`);
+    await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
+    await page.getByText('kein gültiges Extra-Set').waitFor();
+    await page.locator('input[type=file]').setInputFiles(file);
+    await page.getByText('importiert. Du findest').waitFor();
+    await page.reload();
+    await page.getByRole('link', { name: '← Übersicht' }).click();
+    await page.locator('.extra summary').click();
+    await shot(page, '11-extra');
+    await page.locator(`[data-set="${extra.sets[0].id}"]`).click();
+    await solve(page, first.moves, 0);
+    await position(page, 2, extra.sets[0].puzzles.length);
+    assert.equal(await page.getByLabel(/Rating werten/).count(), 0);
+    await page.getByRole('button', { name: 'Lösung zeigen' }).click();
+    await page.getByText('Im Erstversuch nicht gelöst').waitFor();
+    const s = await saved(page);
+    assert.deepEqual(Object.values(s.results[extra.sets[0].id]).map(r => r.win), [true, false]);
+    assert.equal(s.queue.length, 0);
+    assert.deepEqual(lichess.solved, []);
+    await page.goto(`${URL_}#/set/${extra.sets.at(-1).id}`);
+    await position(page, 1, 1);
+    await solve(page, second.moves, 0);
+    await page.getByRole('link', { name: 'Zur Übersicht' }).click();
+    assert.match(await page.locator('.resume').innerText(), /Woche 1, Einstieg/);
+    return page;
+  },
+
   async 'Offline nach dem ersten Besuch, Handy und dunkel'() {
     const { ctx, page } = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
     await page.waitForFunction(async () => (await (await caches.open('trainingsplan-v1')).keys()).length >= 4);

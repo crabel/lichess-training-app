@@ -12,8 +12,10 @@ export class Line {
   readonly frames: Frame[];
   private pos: Chess;
   private index = 0;
+  /** Mit einem anderen, ebenfalls richtigen Zug gelöst */
+  deviated = false;
 
-  constructor(fen: string, private readonly moves: string[]) {
+  constructor(fen: string, private moves: string[], private readonly alts: string[] = []) {
     this.pos = Chess.fromSetup(parseFen(fen).unwrap()).unwrap();
     this.frames = [this.frame('Ausgangsstellung')];
   }
@@ -30,7 +32,13 @@ export class Line {
     return this.play(move);
   }
 
-  /** Zug des Lösenden. Wie bei Lichess gilt auch jedes andere Matt als richtig. */
+  /** Hängt nach der Lösung eine Fortsetzung zum Blättern an. */
+  append(rest: string[]): void {
+    this.moves = [...this.moves, ...rest];
+    while (!this.finished) this.advance();
+  }
+
+  /** Zug des Lösenden. Wie bei Lichess gilt auch jedes andere Matt als richtig, dazu gleich gute erste Züge. */
   attempt(uci: string): boolean {
     const move = parseUci(uci);
     const expected = parseUci(this.moves[this.index] ?? '');
@@ -39,10 +47,12 @@ export class Line {
       this.play(move);
       return true;
     }
+    const alternative = this.index === 0 && this.alts.some(a => moveEquals(normalizeMove(this.pos, move), normalizeMove(this.pos, parseUci(a)!)));
     const after = this.pos.clone();
     after.play(move);
-    if (!after.isCheckmate()) return false;
+    if (!alternative && !after.isCheckmate()) return false;
     this.play(move);
+    this.deviated = true;
     this.index = this.moves.length;
     return true;
   }

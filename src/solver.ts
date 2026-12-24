@@ -8,6 +8,9 @@ export interface Exercise {
   moves: string[];
   /** Aufgaben der Puzzle-Datenbank beginnen mit dem Zug des Gegners. */
   opponentFirst: boolean;
+  alts?: string[];
+  rest?: string[];
+  question?: string;
 }
 interface Events {
   /** Erstversuch entschieden (beim ersten Fehler sofort) */
@@ -28,12 +31,12 @@ export class Solver {
   private failed = false;
   private timer = 0;
 
-  constructor(exercise: Exercise, private readonly events: Events) {
-    this.line = new Line(exercise.fen, exercise.moves);
+  constructor(private readonly exercise: Exercise, private readonly events: Events) {
+    this.line = new Line(exercise.fen, exercise.moves, exercise.alts);
     const first = this.line.turn;
     this.side = exercise.opponentFirst ? (first === 'white' ? 'black' : 'white') : first;
     this.board = new Board(this.line, this.side);
-    this.say(`${COLOR[this.side]} am Zug. Finde den besten Zug.`);
+    this.say(`${COLOR[this.side]} am Zug. ${exercise.question || 'Finde den besten Zug.'}`);
     if (exercise.opponentFirst) this.later(600, () => this.reply());
     else this.board.allowMoves(uci => this.attempt(uci));
   }
@@ -97,6 +100,10 @@ export class Solver {
   private finish(): void {
     this.board.allowMoves(null);
     this.board.latest();
+    if (this.exercise.rest && !this.line.deviated) {
+      this.line.append(this.exercise.rest);
+      this.board.view(this.board.index); // Stellung bleibt, die Fortsetzung ist jetzt blätterbar
+    }
     this.giveUp.disabled = true;
     if (!this.failed) this.events.onResult(true);
     this.say(this.failed ? 'Im Erstversuch nicht gelöst. Spiel die Lösung mit ◀ ▶ noch einmal durch.' : 'Gelöst!', this.failed ? 'bad' : 'good');

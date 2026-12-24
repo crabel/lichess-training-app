@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { progress, puzzlesOf, weekOf, type Plan, type Puzzle, type TrainingSet } from './plan';
+import { extraOf, progress, puzzlesOf, weekOf, type Plan, type Puzzle, type TrainingSet } from './plan';
 import { Solver } from './solver';
 import { beginTraining, record, state, update } from './store';
 
@@ -7,6 +7,7 @@ export interface View { el: HTMLElement; destroy?: () => void }
 
 export const setTitle = (plan: Plan, set: TrainingSet) => {
   const w = weekOf(plan, set);
+  if (!w) return `${extraOf(plan, set)?.title}: ${set.title}`;
   return set.type === 'strategy' ? `Woche ${w.week} · ${set.title}` : `Woche ${w.week} · ${w.title}: ${set.title}`;
 };
 
@@ -16,6 +17,8 @@ const toOverview = () => h('a', { class: 'button quiet', href: '#/' }, '← Übe
 export function playPuzzles(plan: Plan, set: TrainingSet, practice: boolean, from: string | undefined, onReport: () => void): View {
   const puzzles = puzzlesOf(plan, set, state.results);
   const el = h('main', { class: 'play' });
+  // Nur Aufgaben aus der Lichess-Datenbank können gemeldet werden
+  const reported = set.type === 'puzzles' && !extraOf(plan, set);
   const session: Record<string, boolean> = {};
   let solver: Solver | null = null;
   let timer = 0;
@@ -42,17 +45,17 @@ export function playPuzzles(plan: Plan, set: TrainingSet, practice: boolean, fro
     const next = h('button', { class: 'button primary', hidden: true, onclick: () => advance(index) }, 'Weiter');
     const after = h('div', { class: 'after' });
 
-    solver = new Solver({ fen: puzzle.fen, moves: puzzle.moves, opponentFirst: true }, {
+    solver = new Solver({ ...puzzle, opponentFirst: !puzzle.direct }, {
       onResult: win => {
         if (practice) session[puzzle.id] = win;
-        else if (record(set.id, puzzle.id, { win, at: Date.now() }, set.type === 'puzzles') && set.type === 'puzzles') onReport();
+        else if (record(set.id, puzzle.id, { win, at: Date.now() }, reported) && reported) onReport();
         paint();
         next.hidden = false;
       },
       onFinish: win => {
         after.replaceChildren(h('a', {
           href: `https://lichess.org/analysis/${puzzle.fen.replace(/ /g, '_')}`, target: '_blank', rel: 'noopener',
-        }, 'Stellung auf Lichess analysieren'), h('small', {}, ` Schwierigkeit ${puzzle.rating}`));
+        }, 'Stellung auf Lichess analysieren'), puzzle.rating ? h('small', {}, ` Schwierigkeit ${puzzle.rating}`) : '');
         if (win && state.autoNext) timer = window.setTimeout(() => advance(index), 1200);
         else next.focus();
       },
@@ -66,7 +69,7 @@ export function playPuzzles(plan: Plan, set: TrainingSet, practice: boolean, fro
         practice && h('p', { class: 'hint' }, 'Übung: zählt nicht für die Auswertung.'),
         dots, solver.status, solver.board.nav,
         h('div', { class: 'actions' }, solver.giveUp, next), after,
-        !practice && set.type === 'puzzles' && state.auth && ratedToggle()),
+        !practice && reported && state.auth && ratedToggle()),
     );
   };
 
@@ -98,7 +101,7 @@ export function summary(plan: Plan, set: TrainingSet): View {
     puzzles.length > 0 && h('ol', { class: 'tasks' }, ...puzzles.map((q, i) => {
       const r = own[q.id];
       return h('li', {}, h('a', { href: `#/ueben/${set.id}/${q.id}`, class: r ? (r.win ? 'good' : 'bad') : '' },
-        h('span', {}, `Aufgabe ${i + 1}`), h('small', {}, String(q.rating)),
+        h('span', {}, `Aufgabe ${i + 1}`), h('small', {}, q.rating ? String(q.rating) : ''),
         h('span', {}, r ? (r.win ? '✓ richtig' : '✗ falsch') : 'offen')));
     }))) };
 }

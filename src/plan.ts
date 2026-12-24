@@ -1,4 +1,13 @@
-export interface Puzzle { id: string; fen: string; moves: string[]; rating: number }
+export interface Puzzle {
+  id: string; fen: string; moves: string[]; rating?: number;
+  /** Beginnt direkt mit dem Zug des Lösenden (Extra-Sets) */
+  direct?: boolean;
+  /** Gleich gute erste Züge */
+  alts?: string[];
+  /** Fortsetzung zum Ansehen, muss nicht gefunden werden */
+  rest?: string[];
+  question?: string;
+}
 export interface TurningPoint { ply: number; count: number; question: string; explanation: string }
 export interface Game {
   title: string; side: 'white' | 'black'; result: string; fen: string; moves: string[]; start: number;
@@ -12,18 +21,22 @@ export interface StrategySet extends Base { type: 'strategy'; game: Game }
 export interface DerivedSet extends Base { type: 'repeat' | 'review'; of: string[] }
 export type TrainingSet = PuzzleSet | StrategySet | DerivedSet;
 export interface Week { week: number; title: string; sets: TrainingSet[] }
-export interface Plan { title: string; weeks: Week[] }
+/** Selbst importierte Sammlung außerhalb des Wochenplans, z. B. ein Test */
+export interface Extra { format: 'trainingsplan-extra'; id: string; title: string; note: string; sets: TrainingSet[] }
+export interface Plan { title: string; weeks: Week[]; extras?: Extra[] }
 
 export interface Result { win: boolean; at: number }
 export type Results = Record<string, Record<string, Result>>;
 export type Status = 'open' | 'started' | 'done';
 
 export const allSets = (plan: Plan): TrainingSet[] => plan.weeks.flatMap(w => w.sets);
-export const findSet = (plan: Plan, id: string) => allSets(plan).find(s => s.id === id);
-export const weekOf = (plan: Plan, set: TrainingSet) => plan.weeks.find(w => w.sets.includes(set))!;
+const withExtras = (plan: Plan) => [...allSets(plan), ...(plan.extras ?? []).flatMap(e => e.sets)];
+export const findSet = (plan: Plan, id: string) => withExtras(plan).find(s => s.id === id);
+export const weekOf = (plan: Plan, set: TrainingSet) => plan.weeks.find(w => w.sets.includes(set));
+export const extraOf = (plan: Plan, set: TrainingSet) => plan.extras?.find(e => e.sets.includes(set));
 
 const sources = (plan: Plan, set: DerivedSet): PuzzleSet[] =>
-  allSets(plan).filter((s): s is PuzzleSet => s.type === 'puzzles' && set.of.includes(s.id));
+  withExtras(plan).filter((s): s is PuzzleSet => s.type === 'puzzles' && set.of.includes(s.id));
 
 /** Die Aufgaben eines Sets. Beim Review hängen sie von den bisherigen Fehlern ab. */
 export function puzzlesOf(plan: Plan, set: TrainingSet, results: Results): Puzzle[] {
