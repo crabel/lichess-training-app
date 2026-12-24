@@ -20,8 +20,7 @@ from lichess_training import BLOCK_BY_WEEK, STRUCTURES, load_set, load_strategy 
 
 # Tag (ab 0) innerhalb der Trainingswoche, entspricht Mo/Mi/Do im Trainingsplan
 TACTICS = [("Mo", 0, "Mittel"), ("Mi", 2, "Schwer"), ("Do", 3, "Sehr schwer")]
-# Ab dieser Woche sind die Themen gemischt. Woche 1 bleibt, wie sie war (schon begonnen).
-MIX_FROM = 2
+LAST_THEME = 11  # Woche 12 hat kein eigenes Thema
 REVIEW_WEEKS = {4, 8, 12}
 
 
@@ -34,23 +33,58 @@ def check_line(fen: str, moves: list[str]) -> None:
         board.push(move)
 
 
-def mixed_puzzles() -> dict[int, list[dict]]:
-    """Verteilt die Aufgaben der Themenwochen so, dass jedes Set höchstens eine Aufgabe je Thema enthält."""
-    weeks = sorted(BLOCK_BY_WEEK)
-    out: dict[int, list[dict]] = {}
-    for week in weeks:
-        if not load_set(week):
-            sys.exit(f"Woche {week}: puzzles.json fehlt.")
-        if week < MIX_FROM:
-            out[week] = load_set(week)
-    targets = [w for w in weeks if w >= MIX_FROM]
-    for day, *_ in TACTICS:
-        for t, source in enumerate(targets):
-            # Reihenfolge unabhängig von der Schwierigkeit, aber bei jedem Lauf gleich
-            own = sorted((p for p in load_set(source) if p["day"] == day),
-                         key=lambda p: hashlib.sha256(p["id"].encode()).hexdigest())
-            for i, p in enumerate(own):
-                out.setdefault(targets[(i + t) % len(targets)], []).append(p)
+def distribute() -> dict[int, list[dict]]:
+    """Verteilt die Aufgaben auf die Wochen:
+
+    - Set 1 (Mo): nur das Thema der Woche
+    - Set 2 (Mi): Thema der Woche, dazu 1–2 Aufgaben aus früheren Themen
+    - Set 3 (Do): gleichmäßig aus allen bisherigen Themen einschließlich dem der Woche
+
+    Woche 1 bleibt unverändert. Woche 12 (gemischt) behält Set 1 und 2, Set 3 folgt der Regel.
+    """
+    extra = json.loads((ROOT / "sets" / "Zusatz" / "puzzles.json").read_text(encoding="utf-8"))
+    own: dict[tuple[int, str], list[dict]] = {}
+    for week in BLOCK_BY_WEEK:
+        for p in load_set(week) or sys.exit(f"Woche {week}: puzzles.json fehlt."):
+            own.setdefault((week, p["day"]), []).append(p)
+    # Vorrat je Thema: erst die Aufgaben der Themenwoche, dann die Zusatzaufgaben
+    pool: dict[tuple[int, str], list[dict]] = {}
+    for theme in range(1, LAST_THEME + 1):
+        for day in ("Mi", "Do"):
+            first = [] if theme == 1 else sorted(own[theme, day], key=lambda p: hashlib.sha256(p["id"].encode()).hexdigest())
+            pool[theme, day] = first + [p for p in extra if p["theme"] == theme and p["day"] == day]
+
+    def take(theme: int, day: str, count: int = 1) -> list[dict]:
+        stock = pool[theme, day]
+        if len(stock) < count:
+            sys.exit(f"Thema {theme} {day}: Vorrat zu klein, COUNT in build_zusatz.py erhöhen.")
+        picked, pool[theme, day] = stock[:count], stock[count:]
+        return picked
+
+    out = {1: [p for day, *_ in TACTICS for p in own[1, day]]}
+    used = {(t, d): 0 for t in range(1, LAST_THEME + 1) for d in ("Mi", "Do")}
+    for week in range(2, 13):
+        chosen = list(own[week, "Mo"])
+        if week > LAST_THEME:
+            chosen += own[week, "Mi"]
+        else:
+            # eine Aufgabe aus der Vorwoche, ab Woche 3 eine aus dem bisher seltensten älteren Thema
+            older = [week - 1]
+            if week > 2:
+                older.append(min(range(1, week - 1), key=lambda t: used[t, "Mi"]))
+            for t in older:
+                used[t, "Mi"] += 1
+                chosen += take(t, "Mi")
+            chosen += take(week, "Mi", 10 - len(older))
+        themes = range(1, min(week, LAST_THEME) + 1)
+        share, rest = divmod(10, len(themes))
+        # Was sich nicht gleich teilen lässt, geht an die bisher seltensten Themen, bei Gleichstand an die neueren
+        favoured = sorted(themes, key=lambda t: (used[t, "Do"], -t))[:rest]
+        for t in themes:
+            count = share + (t in favoured)
+            used[t, "Do"] += count
+            chosen += take(t, "Do", count)
+        out[week] = chosen
     return out
 
 
@@ -103,7 +137,7 @@ def last_set(week: int) -> dict:
 
 def main() -> None:
     strategy = {cfg["week"]: strategy_set(cfg, game) for cfg, game in load_strategy()}
-    puzzles = mixed_puzzles()
+    puzzles = distribute()
     weeks = []
     for week in sorted(BLOCK_BY_WEEK):
         sets = tactics_sets(week, puzzles[week]) + [strategy[week], last_set(week)]

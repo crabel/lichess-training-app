@@ -6,6 +6,7 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "data": "../.venv/bin/python tools/build_data.py",
+    "zusatz": "../.venv/bin/python tools/build_zusatz.py",
     "extras": "../.venv/bin/python tools/build_lichess_extras.py",
     "dev": "vite",
     "check": "tsc --noEmit",

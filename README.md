@@ -3,7 +3,7 @@
 Web-App für einen geordneten Trainingsplan aus Taktikaufgaben und Strategiepartien. Sie läuft im Browser, lässt sich auf Tablet und Handy installieren und funktioniert nach dem ersten Besuch auch offline.
 
 - **Übersicht:** 12 Wochen mit empfohlenen Tagen und Status je Set. Der Plan beginnt mit dem ersten geöffneten Set. Alle Sets sind immer offen.
-- **Ohne Hinweise:** Die App zeigt weder Elo-Zahlen noch Taktikthemen. Ab Woche 2 sind die Themen in jedem Set gemischt.
+- **Ohne Hinweise:** Die App zeigt weder Elo-Zahlen noch Taktikthemen. Jede Woche hat ein Thema: Set 1 enthält nur dieses, Set 2 zusätzlich 1–2 Aufgaben aus früheren Themen, Set 3 verteilt sich gleichmäßig auf alle bisherigen.
 - **Aufgaben:** Nach einer richtigen Lösung geht es automatisch weiter, nach einem Fehler erst die Lösung, dann „Weiter“. Gezählt wird nur der Erstversuch.
 - **Wiederholung und Review:** alle Aufgaben der Woche, in Woche 4, 8 und 12 stattdessen die Fehler der letzten vier Wochen.
 - **Lichess (freiwillig):** Nach der Anmeldung landen Taktik-Ergebnisse in der Puzzle-Aktivität, wahlweise mit Rating.
@@ -33,6 +33,7 @@ Fremde Aufgabensammlungen nicht in dieses öffentliche Repo legen.
 | `npm test` | Logik-Tests, spielt auch alle Aufgaben des Plans durch |
 | `npm run build` | nach `dist/` bauen |
 | `npm run e2e` | Browser-Test gegen den Build, Lichess ist nachgebildet (einmalig `npx playwright install chromium-headless-shell`) |
+| `npm run zusatz` | Zusatzaufgaben für die Themenwiederholung suchen (danach `npm run data`) |
 | `npm run data` | `public/plan.json` aus den Sets des übergeordneten Projekts neu bauen |
 
 Aufgaben-IDs und Set-IDs nicht nachträglich ändern, daran hängt der gespeicherte Fortschritt.
