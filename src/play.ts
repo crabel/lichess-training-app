@@ -7,7 +7,7 @@ export interface View { el: HTMLElement; destroy?: () => void }
 
 export const setTitle = (plan: Plan, set: TrainingSet) => {
   const w = weekOf(plan, set);
-  return `Woche ${w.week} · ${w.title}: ${set.title}`;
+  return set.type === 'strategy' ? `Woche ${w.week} · ${set.title}` : `Woche ${w.week} · ${w.title}: ${set.title}`;
 };
 
 const toOverview = () => h('a', { class: 'button quiet', href: '#/' }, '← Übersicht');

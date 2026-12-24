@@ -1,0 +1,31 @@
+# Schach-Trainingsplan
+
+Web-App für einen geordneten Trainingsplan aus Taktikaufgaben und Strategiepartien. Sie läuft im Browser, lässt sich auf Tablet und Handy installieren und funktioniert nach dem ersten Besuch auch offline.
+
+- **Übersicht:** 12 Wochen mit empfohlenen Tagen und Status je Set. Der Plan beginnt mit dem ersten geöffneten Set. Alle Sets sind immer offen.
+- **Aufgaben:** Nach einer richtigen Lösung geht es automatisch weiter, nach einem Fehler erst die Lösung, dann „Weiter“. Gezählt wird nur der Erstversuch.
+- **Wiederholung und Review:** alle Aufgaben der Woche, in Woche 4, 8 und 12 stattdessen die Fehler der letzten vier Wochen.
+- **Lichess (freiwillig):** Nach der Anmeldung landen Taktik-Ergebnisse in der Puzzle-Aktivität, wahlweise mit Rating.
+
+Der Fortschritt liegt im Browser (`localStorage`). Taktik-Ergebnisse lassen sich mit Lichess-Anmeldung auf andere Geräte holen, Wiederholungen und Strategiepartien nicht.
+
+## Entwicklung
+
+| Befehl | Wirkung |
+|---|---|
+| `npm install` | Abhängigkeiten installieren |
+| `npm run dev` | lokal starten |
+| `npm test` | Logik-Tests, spielt auch alle Aufgaben des Plans durch |
+| `npm run build` | nach `dist/` bauen |
+| `npm run e2e` | Browser-Test gegen den Build, Lichess ist nachgebildet (einmalig `npx playwright install chromium-headless-shell`) |
+| `npm run data` | `public/plan.json` aus den Sets des übergeordneten Projekts neu bauen |
+
+Aufgaben-IDs und Set-IDs nicht nachträglich ändern, daran hängt der gespeicherte Fortschritt.
+
+## Veröffentlichen
+
+Repo auf GitHub anlegen, unter *Settings → Pages* als Quelle „GitHub Actions“ wählen und `main` pushen. Der Workflow testet, baut und veröffentlicht.
+
+## Lizenz
+
+GPL-3.0-or-later (wegen Chessground und chessops). Die Aufgaben stammen aus der Lichess-Puzzle-Datenbank (CC0).

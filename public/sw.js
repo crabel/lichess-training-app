@@ -16,7 +16,7 @@ self.addEventListener('fetch', e => {
       if (res.ok) await cache.put(e.request, res.clone());
       return res;
     } catch (err) {
-      const hit = await cache.match(e.request);
+      const hit = await cache.match(e.request, { ignoreVary: true });
       if (hit) return hit;
       throw err;
     }

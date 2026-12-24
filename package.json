@@ -9,6 +9,7 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "test": "vitest run",
+    "e2e": "node tests/e2e.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

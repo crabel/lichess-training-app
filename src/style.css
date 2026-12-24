@@ -43,7 +43,7 @@ small { color: var(--soft); font-size: .85rem; }
 
 /* Aufgabe: Brett und Bedienung, im Querformat nebeneinander */
 .play { --board: min(100vw, calc(100dvh - 19rem)); display: grid; justify-content: center; gap: 1rem; padding-bottom: 1rem; }
-.board { position: relative; width: max(280px, var(--board)); aspect-ratio: 1; margin: 0 auto; }
+.board { position: relative; overflow: clip; width: max(280px, var(--board)); aspect-ratio: 1; margin: 0 auto; }
 .board > .cg-wrap:first-child { width: 100%; height: 100%; }
 .panel { padding: 0 1rem; width: min(100vw, 34rem); margin: 0 auto; }
 .panel h1 { font-size: 1.1rem; }
