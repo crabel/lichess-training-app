@@ -63,3 +63,13 @@ async function start(): Promise<void> {
   report();
 }
 void start();
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  void navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+    // Beim ersten Besuch ist alles schon geladen, bevor der Service Worker läuft: jetzt nachtragen
+    const loaded = performance.getEntriesByType('resource').map(r => r.name)
+      .filter(u => u.startsWith(location.origin) && !u.includes('?'));
+    reg.active?.postMessage({ type: 'precache', urls: [location.origin + location.pathname, ...new Set(loaded)] });
+  });
+  void navigator.storage?.persist?.(); // Fortschritt soll nicht automatisch aufgeräumt werden
+}
