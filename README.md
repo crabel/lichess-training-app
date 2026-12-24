@@ -17,6 +17,8 @@ Eigene Aufgabensammlungen, zum Beispiel ein Test, lassen sich unter *Einstellung
 ../.venv/bin/python tools/build_extra.py SAMMLUNG.pgn ZIEL.json --id test-2026 --title "Test 2026"
 ```
 
+Mit `--first-move` entscheidet nur der erste Zug, die Fortsetzung lässt sich danach ansehen.
+
 Fremde Aufgabensammlungen nicht in dieses öffentliche Repo legen.
 
 ## Entwicklung

@@ -6,6 +6,7 @@ Erwartet je Aufgabe White = Gruppe (z. B. "Stufe 1") und Black = Name (z. B. "Bs
 als Trenner. Stockfish prüft, welche Züge gleich gut sind:
 - erster Zug: gleich gute Züge gelten ebenfalls als richtig (alts)
 - danach muss nur so weit gelöst werden, wie die Züge eindeutig sind, der Rest ist Anschauung (rest)
+Mit --first-move zählt nur der erste Zug, wie in Tests, bei denen nur dieser geprüft wird.
 """
 from __future__ import annotations
 
@@ -47,14 +48,14 @@ def equal_moves(engine: chess.engine.SimpleEngine, node: chess.pgn.GameNode, sec
     return [m.uci() for m, s in scores.items() if m != solution and m not in rejected and as_good(s)]
 
 
-def convert(game: chess.pgn.Game, prefix: str, seconds: float) -> dict:
+def convert(game: chess.pgn.Game, prefix: str, seconds: float, first_move: bool) -> dict:
     moves = [m.uci() for m in game.mainline_moves()]
     nodes = [game, *game.mainline()]
     with chess.engine.SimpleEngine.popen_uci(os.environ.get("STOCKFISH", "/usr/games/stockfish")) as engine:
         engine.configure({"Threads": 1, "Hash": 64})
         alts = equal_moves(engine, game, seconds)
         required = 1
-        for ply in range(2, len(moves), 2):
+        for ply in range(2, 0 if first_move else len(moves), 2):
             if equal_moves(engine, nodes[ply], seconds):
                 break
             required = ply + 1
@@ -77,6 +78,7 @@ def main() -> None:
     ap.add_argument("--title", required=True)
     ap.add_argument("--note", default="")
     ap.add_argument("--seconds", type=float, default=1.0, help="Rechenzeit je Stellung")
+    ap.add_argument("--first-move", action="store_true", help="nur der erste Zug entscheidet")
     a = ap.parse_args()
 
     groups: dict[str, list[chess.pgn.Game]] = {}
@@ -87,7 +89,7 @@ def main() -> None:
 
     jobs = [(name, f"X-{a.id}-{i}", g) for i, (name, games) in enumerate(groups.items(), 1) for g in games]
     with ThreadPoolExecutor(max(1, (os.cpu_count() or 2) - 2)) as pool:
-        puzzles = list(pool.map(lambda j: convert(j[2], j[1], a.seconds), jobs))
+        puzzles = list(pool.map(lambda j: convert(j[2], j[1], a.seconds, a.first_move), jobs))
 
     sets = []
     for i, name in enumerate(groups, 1):
@@ -102,7 +104,7 @@ def main() -> None:
     a.out.write_text(json.dumps({"format": "trainingsplan-extra", "id": f"X-{a.id}", "title": a.title,
                                  "note": a.note, "sets": sets}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"{len(puzzles)} Aufgaben in {len(groups)} Gruppen, {sum('alts' in p for p in puzzles)} mit gleich guten "
-          f"ersten Zügen, {sum('rest' in p for p in puzzles)} gekürzt → {a.out}")
+          f"ersten Zügen, {sum('rest' in p for p in puzzles)} mit Fortsetzung zum Ansehen → {a.out}")
 
 
 if __name__ == "__main__":
