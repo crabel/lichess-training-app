@@ -81,3 +81,12 @@ small { color: var(--soft); font-size: .85rem; }
 .settings h2 { margin-top: 1.75rem; }
 .field { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .field input { font: inherit; padding: .4rem; min-height: 44px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+
+/* Desktop mit Maus: begrenztes Brett, am Griff in der Ecke verstellbar */
+.resize { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .board { width: max(280px, min(var(--board), var(--size, 600px))); }
+  .resize { display: block; position: absolute; right: 0; bottom: 0; z-index: 10; width: 22px; height: 22px; cursor: nwse-resize; touch-action: none;
+    background: linear-gradient(135deg, transparent 50%, var(--accent) 50%); opacity: .55; }
+  .resize:hover { opacity: 1; }
+}

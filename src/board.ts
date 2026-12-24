@@ -6,6 +6,7 @@ import '@lichess-org/chessground/assets/chessground.brown.css';
 import '@lichess-org/chessground/assets/chessground.cburnett.css';
 import { h } from './dom';
 import type { Frame, Line } from './line';
+import { resizeHandle } from './resize';
 
 const PIECES = [['q', 'queen', 'Dame'], ['n', 'knight', 'Springer'], ['r', 'rook', 'Turm'], ['b', 'bishop', 'Läufer']];
 
@@ -29,6 +30,7 @@ export class Board {
   constructor(private line: Line, orientation: Color) {
     this.index = line.frames.length - 1;
     this.el = h('div', { class: 'board' }, this.wrap);
+    this.el.append(resizeHandle(this.el));
     this.nav = h('div', { class: 'nav' }, this.back, this.label, this.forward);
     this.cg = Chessground(this.wrap, {
       orientation, animation: { duration: 220 }, premovable: { enabled: false }, drawable: { enabled: true },

@@ -204,6 +204,38 @@ const tests = {
     return page;
   },
 
+  async 'Brettgröße: Standard, ziehen, merken, zurücksetzen; Tablet unverändert'() {
+    const p = sets['W01-Mo'].puzzles[0];
+    const { page } = await open({ viewport: { width: 1920, height: 1080 } });
+    const width = async () => Math.round((await page.locator('.board').boundingBox()).width);
+    await page.goto(`${URL_}#/ueben/W01-Mo`);
+    await page.waitForSelector('.board');
+    assert.equal(await width(), 600);
+    await shot(page, '10-desktop');
+    const drag = async d => {
+      const b = await page.locator('.resize').boundingBox();
+      await page.mouse.move(b.x + 14, b.y + 14);
+      await page.mouse.down();
+      await page.mouse.move(b.x + 14 + d, b.y + 14 + d, { steps: 5 });
+      await page.mouse.up();
+    };
+    await drag(-150);
+    assert.equal(await width(), 450);
+    await solve(page, p.moves); // Klicks treffen auch nach der Größenänderung
+    await position(page, 2, 10);
+    await page.reload();
+    await page.waitForSelector('.board');
+    assert.equal(await width(), 450);
+    await page.locator('.resize').dblclick();
+    assert.equal(await width(), 600);
+    const tablet = await open({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+    await tablet.page.goto(`${URL_}#/ueben/W01-Mo`);
+    await tablet.page.waitForSelector('.board');
+    assert.ok((await tablet.page.locator('.board').boundingBox()).width > 750);
+    assert.equal(await tablet.page.locator('.resize').isVisible(), false);
+    return page;
+  },
+
   async 'Offline nach dem ersten Besuch, Handy und dunkel'() {
     const { ctx, page } = await open({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
     await page.waitForFunction(async () => (await (await caches.open('trainingsplan-v1')).keys()).length >= 4);

@@ -6,6 +6,8 @@ export interface State {
   start: string | null;
   rated: boolean;
   autoNext: boolean;
+  /** Selbst gewählte Brettbreite am Desktop in Pixel, null = Standard */
+  boardSize: number | null;
   /** Erstversuche: Set → Aufgabe → Ergebnis */
   results: Results;
   /** Noch nicht an Lichess gemeldete Lösungen */
@@ -14,7 +16,7 @@ export interface State {
 }
 
 const KEY = 'trainingsplan.v1';
-const initial = (): State => ({ start: null, rated: false, autoNext: true, results: {}, queue: [], auth: null });
+const initial = (): State => ({ start: null, rated: false, autoNext: true, boardSize: null, results: {}, queue: [], auth: null });
 
 const load = (): State => {
   try {
