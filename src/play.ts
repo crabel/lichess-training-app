@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { extraOf, progress, puzzlesOf, weekOf, type Plan, type Puzzle, type TrainingSet } from './plan';
+import { extraOf, lichessSets, progress, puzzlesOf, weekOf, type Plan, type Puzzle, type TrainingSet } from './plan';
 import { Solver } from './solver';
 import { beginTraining, record, state, update } from './store';
 
@@ -18,7 +18,7 @@ export function playPuzzles(plan: Plan, set: TrainingSet, practice: boolean, fro
   const puzzles = puzzlesOf(plan, set, state.results);
   const el = h('main', { class: 'play' });
   // Nur Aufgaben aus der Lichess-Datenbank können gemeldet werden
-  const reported = set.type === 'puzzles' && !extraOf(plan, set);
+  const reported = lichessSets(plan).some(s => s === set);
   const session: Record<string, boolean> = {};
   let solver: Solver | null = null;
   let timer = 0;

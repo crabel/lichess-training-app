@@ -249,7 +249,7 @@ const tests = {
     await page.getByText('importiert. Du findest').waitFor();
     await page.reload();
     await page.getByRole('link', { name: '← Übersicht' }).click();
-    await page.locator('.extra summary').click();
+    await page.locator('.extra', { hasText: extra.title }).locator('summary').click();
     await shot(page, '11-extra');
     await page.locator(`[data-set="${main.id}"]`).click();
     await solve(page, first.moves, 0);
@@ -266,6 +266,21 @@ const tests = {
     await solve(page, second.moves, 0);
     await page.getByRole('link', { name: 'Zur Übersicht' }).click();
     assert.match(await page.locator('.resume').innerText(), /Woche 1, Einstieg/);
+    return page;
+  },
+
+  async 'Mitgelieferte Extra-Sets werden an Lichess gemeldet'() {
+    const [quiet, end] = JSON.parse(readFileSync('public/extras.json', 'utf8'));
+    const { page, lichess } = await open({ state: { auth: { token: 'tok', user: 'Testkonto' } } });
+    assert.deepEqual(await page.locator('.extra summary strong').allInnerTexts(), ['Stille Züge', 'Endspiele']);
+    await page.locator('.extra summary').first().click();
+    await shot(page, '12-extras');
+    for (const e of [quiet, end]) {
+      await page.goto(`${URL_}#/set/${e.sets[0].id}`);
+      await solve(page, e.sets[0].puzzles[0].moves);
+      await position(page, 2, 10);
+    }
+    assert.deepEqual(lichess.solved.map(s => s.id), [quiet, end].map(e => e.sets[0].puzzles[0].id));
     return page;
   },
 

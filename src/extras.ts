@@ -3,12 +3,19 @@ import type { Extra, Puzzle } from './plan';
 
 const KEY = 'trainingsplan.extras';
 
-export function loadExtras(): Extra[] {
+function loadExtras(): Extra[] {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? '[]');
   } catch {
     return [];
   }
+}
+
+/** Mitgelieferte Sets zuerst. Ohne sie läuft die App trotzdem. */
+export async function allExtras(): Promise<Extra[]> {
+  const res = await fetch('./extras.json').catch(() => null);
+  const bundled: Extra[] = res?.ok ? await res.json() : [];
+  return [...bundled, ...loadExtras()];
 }
 
 const save = (extras: Extra[]) => {
@@ -41,7 +48,7 @@ export function parseExtra(text: string): Extra {
       if (s.type === 'puzzles') s.puzzles.forEach(checkPuzzle);
       else if (s.type !== 'review' || !isMoves(s.of)) throw new Error();
     }
-    return { ...e, note: isText(e.note) ? e.note : '' };
+    return { ...e, bundled: false, note: isText(e.note) ? e.note : '' };
   } catch {
     throw new Error('Diese Datei ist kein gültiges Extra-Set.');
   }

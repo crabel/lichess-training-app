@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { Line } from './line';
-import { allSets, type Plan } from './plan';
+import { allSets, type Extra, type Plan } from './plan';
 
 const plan: Plan = JSON.parse(readFileSync('public/plan.json', 'utf8'));
+const extras: Extra[] = JSON.parse(readFileSync('public/extras.json', 'utf8'));
 
 it('alle Aufgaben und Partien des Plans sind durchspielbar', () => {
-  for (const set of allSets(plan)) {
+  for (const set of [...allSets(plan), ...extras.flatMap(e => e.sets)]) {
     const lines = set.type === 'puzzles' ? set.puzzles.map(p => new Line(p.fen, p.moves))
       : set.type === 'strategy' ? [new Line(set.game.fen, set.game.moves)] : [];
     for (const line of lines) {
@@ -39,4 +40,9 @@ it('Umwandlung wird erkannt, Unterverwandlung unterschieden', () => {
   expect(line.isPromotion('a7', 'a8')).toBe(true);
   expect(line.attempt('a7a8q')).toBe(false);
   expect(line.attempt('a7a8n')).toBe(true);
+});
+
+it('keine Aufgabe kommt in Plan und Extra-Sets doppelt vor', () => {
+  const ids = [...allSets(plan), ...extras.flatMap(e => e.sets)].flatMap(s => (s.type === 'puzzles' ? s.puzzles.map(p => p.id) : []));
+  expect(new Set(ids).size).toBe(ids.length);
 });

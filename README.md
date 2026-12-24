@@ -11,7 +11,9 @@ Der Fortschritt liegt im Browser (`localStorage`). Taktik-Ergebnisse lassen sich
 
 ## Extra-Sets
 
-Eigene Aufgabensammlungen, zum Beispiel ein Test, lassen sich unter *Einstellungen → Extra-Sets* als Datei importieren. Sie bleiben auf dem Gerät und werden nicht an Lichess gemeldet. Die Datei entsteht aus einer PGN-Sammlung:
+„Stille Züge“ und „Endspiele“ (je 4 Stufen, 1700–2200) sind mitgeliefert und werden wie der Wochenplan an Lichess gemeldet. `npm run extras` baut sie aus der Puzzle-Datenbank neu.
+
+Eigene Aufgabensammlungen, zum Beispiel ein Test, lassen sich unter *Einstellungen → Eigene Extra-Sets* als Datei importieren. Sie bleiben auf dem Gerät und werden nicht an Lichess gemeldet. Die Datei entsteht aus einer PGN-Sammlung:
 
 ```bash
 ../.venv/bin/python tools/build_extra.py SAMMLUNG.pgn ZIEL.json --id test-2026 --title "Test 2026"

@@ -1,4 +1,4 @@
-import { allSets, isoDate, type Plan } from './plan';
+import { isoDate, lichessSets, type Plan } from './plan';
 import { state, update, type Solution } from './store';
 
 const HOST = 'https://lichess.org';
@@ -83,7 +83,7 @@ export async function restore(plan: Plan): Promise<number> {
   await sync();
   const since = state.start ? new Date(`${state.start}T00:00`).getTime() : Date.now() - 180 * 86_400_000;
   const text = await (await api(`/api/puzzle/activity?since=${since}`)).text();
-  const setOf = new Map(allSets(plan).flatMap(s => (s.type === 'puzzles' ? s.puzzles.map(p => [p.id, s.id] as const) : [])));
+  const setOf = new Map(lichessSets(plan).flatMap(s => s.puzzles.map(p => [p.id, s.id] as const)));
   const rounds = text.split('\n').filter(Boolean).map(l => JSON.parse(l) as { date: number; win: boolean; puzzle: { id: string } });
   let added = 0;
   update(s => {

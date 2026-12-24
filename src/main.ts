@@ -1,6 +1,6 @@
 import './style.css';
 import { h } from './dom';
-import { loadExtras } from './extras';
+import { allExtras } from './extras';
 import { finishLogin, sync } from './lichess';
 import { overview } from './overview';
 import { emptySet, playPuzzles, summary, type View } from './play';
@@ -48,7 +48,7 @@ async function start(): Promise<void> {
   try {
     const res = await fetch('./plan.json');
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    plan = { ...(await res.json()), extras: loadExtras() };
+    plan = { ...(await res.json()), extras: await allExtras() };
   } catch (e) {
     app.replaceChildren(h('p', { class: 'error' }, `Der Trainingsplan konnte nicht geladen werden (${e}).`));
     return;

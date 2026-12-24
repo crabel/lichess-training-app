@@ -21,8 +21,8 @@ export interface StrategySet extends Base { type: 'strategy'; game: Game }
 export interface DerivedSet extends Base { type: 'repeat' | 'review'; of: string[] }
 export type TrainingSet = PuzzleSet | StrategySet | DerivedSet;
 export interface Week { week: number; title: string; sets: TrainingSet[] }
-/** Selbst importierte Sammlung außerhalb des Wochenplans, z. B. ein Test */
-export interface Extra { format: 'trainingsplan-extra'; id: string; title: string; note: string; sets: TrainingSet[] }
+/** Sammlung außerhalb des Wochenplans: mitgeliefert (Lichess-Aufgaben) oder selbst importiert, z. B. ein Test */
+export interface Extra { format: 'trainingsplan-extra'; bundled?: boolean; id: string; title: string; note: string; sets: TrainingSet[] }
 export interface Plan { title: string; weeks: Week[]; extras?: Extra[] }
 
 export interface Result { win: boolean; at: number }
@@ -33,6 +33,9 @@ export const allSets = (plan: Plan): TrainingSet[] => plan.weeks.flatMap(w => w.
 const withExtras = (plan: Plan) => [...allSets(plan), ...(plan.extras ?? []).flatMap(e => e.sets)];
 export const findSet = (plan: Plan, id: string) => withExtras(plan).find(s => s.id === id);
 export const weekOf = (plan: Plan, set: TrainingSet) => plan.weeks.find(w => w.sets.includes(set));
+/** Sets mit Aufgaben aus der Lichess-Datenbank. Nur deren Ergebnisse kennt Lichess. */
+export const lichessSets = (plan: Plan): PuzzleSet[] =>
+  [...allSets(plan), ...(plan.extras ?? []).filter(e => e.bundled).flatMap(e => e.sets)].filter((s): s is PuzzleSet => s.type === 'puzzles');
 export const extraOf = (plan: Plan, set: TrainingSet) => plan.extras?.find(e => e.sets.includes(set));
 
 const sources = (plan: Plan, set: DerivedSet): PuzzleSet[] =>
