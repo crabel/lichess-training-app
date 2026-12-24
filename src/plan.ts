@@ -1,5 +1,5 @@
 export interface Puzzle {
-  id: string; fen: string; moves: string[]; rating?: number;
+  id: string; fen: string; moves: string[];
   /** Beginnt direkt mit dem Zug des Lösenden (Extra-Sets) */
   direct?: boolean;
   /** Gleich gute erste Züge */
@@ -20,7 +20,7 @@ export interface StrategySet extends Base { type: 'strategy'; game: Game }
 /** Wiederholung (alle Aufgaben) bzw. Review (nur Fehler) anderer Sets. */
 export interface DerivedSet extends Base { type: 'repeat' | 'review'; of: string[] }
 export type TrainingSet = PuzzleSet | StrategySet | DerivedSet;
-export interface Week { week: number; title: string; sets: TrainingSet[] }
+export interface Week { week: number; sets: TrainingSet[] }
 /** Sammlung außerhalb des Wochenplans: mitgeliefert (Lichess-Aufgaben) oder selbst importiert, z. B. ein Test */
 export interface Extra { format: 'trainingsplan-extra'; bundled?: boolean; id: string; title: string; note: string; sets: TrainingSet[] }
 export interface Plan { title: string; weeks: Week[]; extras?: Extra[] }

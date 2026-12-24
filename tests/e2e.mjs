@@ -265,7 +265,7 @@ const tests = {
     await position(page, 1, 1);
     await solve(page, second.moves, 0);
     await page.getByRole('link', { name: 'Zur Übersicht' }).click();
-    assert.match(await page.locator('.resume').innerText(), /Woche 1, Einstieg/);
+    assert.match(await page.locator('.resume').innerText(), /Woche 1, Taktik · Mittel/);
     return page;
   },
 

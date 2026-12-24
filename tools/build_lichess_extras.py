@@ -16,6 +16,8 @@ import chess
 APP = Path(__file__).resolve().parent.parent
 ROOT = APP.parent
 STAGES = [(1700, 1849), (1850, 1999), (2000, 2099), (2100, 2200)]
+# Gleiche Skala wie im Wochenplan (Mittel = ab 2000)
+LEVELS = ["Leicht", "Leicht", "Mittel", "Mittel"]
 PER_STAGE = 10
 
 
@@ -36,9 +38,9 @@ def is_king(board: chess.Board, move: chess.Move) -> bool:
 
 # Gruppe → (Vorfilter über Themen, Prüfung am Brett, Anzahl je Stufe)
 SETS = [
-    {"id": "X-stille-zuege", "title": "Stille Züge", "note": "Der erste Zug ist weder Schach noch Schlagen. Suche den ruhigen Zug mit der stärksten Drohung.",
+    {"id": "X-stille-zuege", "title": "Stille Züge", "note": "",
      "groups": [(lambda t: "quietMove" in t and "endgame" not in t, lambda b, m: quiet(b, m) and not b.is_check(), 10)]},
-    {"id": "X-endspiele", "title": "Endspiele", "note": "Königswege, Freibauern und Leichtfiguren. Prüfe alle Königszüge einzeln.",
+    {"id": "X-endspiele", "title": "Endspiele", "note": "",
      "groups": [
          (lambda t: "endgame" in t, lambda b, m: is_king(b, m) and quiet(b, m) and not b.is_check(), 4),
          (lambda t: "endgame" in t and t & {"promotion", "advancedPawn"}, lambda b, m: not is_king(b, m), 4),
@@ -92,8 +94,8 @@ def main() -> None:
                 if got < count:
                     sys.exit(f"{s['title']} {lo}–{hi}, Gruppe {gi}: nur {got} von {count}")
             chosen.sort(key=lambda r: int(r["Rating"]))
-            sets.append({"id": f"{s['id']}-{stage + 1}", "type": "puzzles", "day": 0, "title": f"Stufe {stage + 1}", "info": f"{lo}–{hi}",
-                         "puzzles": [{"id": r["PuzzleId"], "fen": r["FEN"], "moves": r["Moves"].split(), "rating": int(r["Rating"])} for r in chosen]})
+            sets.append({"id": f"{s['id']}-{stage + 1}", "type": "puzzles", "day": 0, "title": f"Stufe {stage + 1}", "info": LEVELS[stage],
+                         "puzzles": [{"id": r["PuzzleId"], "fen": r["FEN"], "moves": r["Moves"].split()} for r in chosen]})
         sets.append({"id": f"{s['id']}-fehler", "type": "review", "day": 0, "title": "Fehler", "info": "im Erstversuch falsch gelöst",
                      "of": [x["id"] for x in sets]})
         extras.append({"format": "trainingsplan-extra", "bundled": True, "id": s["id"], "title": s["title"], "note": s["note"], "sets": sets})

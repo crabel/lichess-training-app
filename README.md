@@ -3,6 +3,7 @@
 Web-App für einen geordneten Trainingsplan aus Taktikaufgaben und Strategiepartien. Sie läuft im Browser, lässt sich auf Tablet und Handy installieren und funktioniert nach dem ersten Besuch auch offline.
 
 - **Übersicht:** 12 Wochen mit empfohlenen Tagen und Status je Set. Der Plan beginnt mit dem ersten geöffneten Set. Alle Sets sind immer offen.
+- **Ohne Hinweise:** Die App zeigt weder Elo-Zahlen noch Taktikthemen. Ab Woche 2 sind die Themen in jedem Set gemischt.
 - **Aufgaben:** Nach einer richtigen Lösung geht es automatisch weiter, nach einem Fehler erst die Lösung, dann „Weiter“. Gezählt wird nur der Erstversuch.
 - **Wiederholung und Review:** alle Aufgaben der Woche, in Woche 4, 8 und 12 stattdessen die Fehler der letzten vier Wochen.
 - **Lichess (freiwillig):** Nach der Anmeldung landen Taktik-Ergebnisse in der Puzzle-Aktivität, wahlweise mit Rating.
@@ -11,7 +12,7 @@ Der Fortschritt liegt im Browser (`localStorage`). Taktik-Ergebnisse lassen sich
 
 ## Extra-Sets
 
-„Stille Züge“ und „Endspiele“ (je 4 Stufen, 1700–2200) sind mitgeliefert und werden wie der Wochenplan an Lichess gemeldet. `npm run extras` baut sie aus der Puzzle-Datenbank neu.
+„Stille Züge“ und „Endspiele“ (je 4 Stufen, Leicht bis Mittel) sind mitgeliefert und werden wie der Wochenplan an Lichess gemeldet. `npm run extras` baut sie aus der Puzzle-Datenbank neu.
 
 Eigene Aufgabensammlungen, zum Beispiel ein Test, lassen sich unter *Einstellungen → Eigene Extra-Sets* als Datei importieren. Sie bleiben auf dem Gerät und werden nicht an Lichess gemeldet. Die Datei entsteht aus einer PGN-Sammlung:
 

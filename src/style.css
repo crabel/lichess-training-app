@@ -72,7 +72,7 @@ small { color: var(--soft); font-size: .85rem; }
 .score strong { font-size: 1.6rem; }
 .tasks { list-style: none; padding: 0; margin: 1.25rem 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
 .tasks li + li { border-top: 1px solid var(--line); }
-.tasks a { display: grid; grid-template-columns: 1fr auto 6rem; gap: 1rem; align-items: center; min-height: 44px; padding: .4rem 1rem; text-decoration: none; }
+.tasks a { display: grid; grid-template-columns: 1fr 6rem; gap: 1rem; align-items: center; min-height: 44px; padding: .4rem 1rem; text-decoration: none; }
 .tasks a > :first-child { color: var(--ink); } .tasks a > :last-child { text-align: right; }
 .jumps { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
 .comment { min-height: 3em; }

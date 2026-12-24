@@ -5,6 +5,7 @@ Aufruf im Ordner app/:  npm run data
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -18,7 +19,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 from lichess_training import BLOCK_BY_WEEK, STRUCTURES, load_set, load_strategy  # noqa: E402
 
 # Tag (ab 0) innerhalb der Trainingswoche, entspricht Mo/Mi/Do im Trainingsplan
-TACTICS = [("Mo", 0, "Einstieg", "2000–2199"), ("Mi", 2, "Tiefe", "2200–2399"), ("Do", 3, "Maximum", "2400–2599")]
+TACTICS = [("Mo", 0, "Mittel"), ("Mi", 2, "Schwer"), ("Do", 3, "Sehr schwer")]
+# Ab dieser Woche sind die Themen gemischt. Woche 1 bleibt, wie sie war (schon begonnen).
+MIX_FROM = 2
 REVIEW_WEEKS = {4, 8, 12}
 
 
@@ -31,22 +34,39 @@ def check_line(fen: str, moves: list[str]) -> None:
         board.push(move)
 
 
-def tactics_sets(week: int) -> list[dict]:
-    puzzles = load_set(week)
-    if not puzzles:
-        sys.exit(f"Woche {week}: puzzles.json fehlt.")
+def mixed_puzzles() -> dict[int, list[dict]]:
+    """Verteilt die Aufgaben der Themenwochen so, dass jedes Set höchstens eine Aufgabe je Thema enthält."""
+    weeks = sorted(BLOCK_BY_WEEK)
+    out: dict[int, list[dict]] = {}
+    for week in weeks:
+        if not load_set(week):
+            sys.exit(f"Woche {week}: puzzles.json fehlt.")
+        if week < MIX_FROM:
+            out[week] = load_set(week)
+    targets = [w for w in weeks if w >= MIX_FROM]
+    for day, *_ in TACTICS:
+        for t, source in enumerate(targets):
+            # Reihenfolge unabhängig von der Schwierigkeit, aber bei jedem Lauf gleich
+            own = sorted((p for p in load_set(source) if p["day"] == day),
+                         key=lambda p: hashlib.sha256(p["id"].encode()).hexdigest())
+            for i, p in enumerate(own):
+                out.setdefault(targets[(i + t) % len(targets)], []).append(p)
+    return out
+
+
+def tactics_sets(week: int, puzzles: list[dict]) -> list[dict]:
     out = []
-    for day, offset, title, rating in TACTICS:
-        chosen = sorted((p for p in puzzles if p["day"] == day), key=lambda p: p["nr"])
+    for day, offset, level in TACTICS:
+        chosen = sorted((p for p in puzzles if p["day"] == day), key=lambda p: p["rating"])
         if not chosen:
             sys.exit(f"Woche {week}: keine Aufgaben für {day}.")
         items = []
         for p in chosen:
             moves = p["moves"].split()
             check_line(p["fen"], moves)
-            items.append({"id": p["id"], "fen": p["fen"], "moves": moves, "rating": p["rating"]})
+            items.append({"id": p["id"], "fen": p["fen"], "moves": moves})
         out.append({"id": f"W{week:02d}-{day}", "type": "puzzles", "day": offset,
-                    "title": title, "info": rating, "puzzles": items})
+                    "title": f"Taktik · {level}", "info": f"{len(items)} Aufgaben", "puzzles": items})
     return out
 
 
@@ -83,10 +103,11 @@ def last_set(week: int) -> dict:
 
 def main() -> None:
     strategy = {cfg["week"]: strategy_set(cfg, game) for cfg, game in load_strategy()}
+    puzzles = mixed_puzzles()
     weeks = []
-    for week, block in sorted(BLOCK_BY_WEEK.items()):
-        sets = tactics_sets(week) + [strategy[week], last_set(week)]
-        weeks.append({"week": week, "title": block["name"], "sets": sorted(sets, key=lambda s: s["day"])})
+    for week in sorted(BLOCK_BY_WEEK):
+        sets = tactics_sets(week, puzzles[week]) + [strategy[week], last_set(week)]
+        weeks.append({"week": week, "sets": sorted(sets, key=lambda s: s["day"])})
     ids = [p["id"] for w in weeks for s in w["sets"] for p in s.get("puzzles", [])]
     if len(ids) != len(set(ids)):
         sys.exit("Doppelte Aufgaben im Plan.")

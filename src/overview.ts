@@ -34,7 +34,7 @@ export function overview(plan: Plan): HTMLElement {
     ...plan.weeks.map(w => {
       const done = w.sets.filter(s => progress(plan, s, state.results).status === 'done').length;
       return h('details', { class: 'week', open: w === current || (!current && w === plan.weeks[0]) },
-        h('summary', {}, h('span', {}, `Woche ${w.week}`), h('strong', {}, w.title),
+        h('summary', {}, h('strong', {}, `Woche ${w.week}`),
           h('small', {}, `${done}/${w.sets.length}`)),
         ...w.sets.map(s => setRow(plan, w.week, s, next)));
     }),

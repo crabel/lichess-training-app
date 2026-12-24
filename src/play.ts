@@ -8,7 +8,7 @@ export interface View { el: HTMLElement; destroy?: () => void }
 export const setTitle = (plan: Plan, set: TrainingSet) => {
   const w = weekOf(plan, set);
   if (!w) return `${extraOf(plan, set)?.title}: ${set.title}`;
-  return set.type === 'strategy' ? `Woche ${w.week} · ${set.title}` : `Woche ${w.week} · ${w.title}: ${set.title}`;
+  return `Woche ${w.week} · ${set.title}`;
 };
 
 const toOverview = () => h('a', { class: 'button quiet', href: '#/' }, '← Übersicht');
@@ -55,7 +55,7 @@ export function playPuzzles(plan: Plan, set: TrainingSet, practice: boolean, fro
       onFinish: win => {
         after.replaceChildren(h('a', {
           href: `https://lichess.org/analysis/${puzzle.fen.replace(/ /g, '_')}`, target: '_blank', rel: 'noopener',
-        }, 'Stellung auf Lichess analysieren'), puzzle.rating ? h('small', {}, ` Schwierigkeit ${puzzle.rating}`) : '');
+        }, 'Stellung auf Lichess analysieren'));
         if (win && state.autoNext) timer = window.setTimeout(() => advance(index), 1200);
         else next.focus();
       },
@@ -101,7 +101,7 @@ export function summary(plan: Plan, set: TrainingSet): View {
     puzzles.length > 0 && h('ol', { class: 'tasks' }, ...puzzles.map((q, i) => {
       const r = own[q.id];
       return h('li', {}, h('a', { href: `#/ueben/${set.id}/${q.id}`, class: r ? (r.win ? 'good' : 'bad') : '' },
-        h('span', {}, `Aufgabe ${i + 1}`), h('small', {}, q.rating ? String(q.rating) : ''),
+        h('span', {}, `Aufgabe ${i + 1}`),
         h('span', {}, r ? (r.win ? '✓ richtig' : '✗ falsch') : 'offen')));
     }))) };
 }
