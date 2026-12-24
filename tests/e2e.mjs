@@ -239,7 +239,8 @@ const tests = {
   async 'Extra-Set importieren, lösen, Fehler sammeln, nichts an Lichess melden'() {
     const file = process.env.EXTRA ?? 'tests/extra-beispiel.json';
     const extra = JSON.parse(readFileSync(file, 'utf8'));
-    const [first, second] = extra.sets[0].puzzles;
+    const main = extra.sets.find(s => s.id === extra.sets.at(-1).of[0]);
+    const [first, second] = main.puzzles;
     const { page, lichess } = await open({ state: { auth: { token: 'tok', user: 'Testkonto' } } });
     await page.goto(`${URL_}#/einstellungen`);
     await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
@@ -250,14 +251,14 @@ const tests = {
     await page.getByRole('link', { name: '← Übersicht' }).click();
     await page.locator('.extra summary').click();
     await shot(page, '11-extra');
-    await page.locator(`[data-set="${extra.sets[0].id}"]`).click();
+    await page.locator(`[data-set="${main.id}"]`).click();
     await solve(page, first.moves, 0);
-    await position(page, 2, extra.sets[0].puzzles.length);
+    await position(page, 2, main.puzzles.length);
     assert.equal(await page.getByLabel(/Rating werten/).count(), 0);
     await page.getByRole('button', { name: 'Lösung zeigen' }).click();
     await page.getByText('Im Erstversuch nicht gelöst').waitFor();
     const s = await saved(page);
-    assert.deepEqual(Object.values(s.results[extra.sets[0].id]).map(r => r.win), [true, false]);
+    assert.deepEqual(Object.values(s.results[main.id]).map(r => r.win), [true, false]);
     assert.equal(s.queue.length, 0);
     assert.deepEqual(lichess.solved, []);
     await page.goto(`${URL_}#/set/${extra.sets.at(-1).id}`);

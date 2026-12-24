@@ -79,6 +79,7 @@ def main() -> None:
     ap.add_argument("--note", default="")
     ap.add_argument("--seconds", type=float, default=1.0, help="Rechenzeit je Stellung")
     ap.add_argument("--first-move", action="store_true", help="nur der erste Zug entscheidet")
+    ap.add_argument("--wrong", default="", help='im Test falsch, als eigenes Set voran: "2:7,11; 3:8" (Gruppe:Nummern)')
     a = ap.parse_args()
 
     groups: dict[str, list[chess.pgn.Game]] = {}
@@ -96,9 +97,17 @@ def main() -> None:
         own = [p for (n, _, _), p in zip(jobs, puzzles) if n == name]
         sets.append({"id": f"X-{a.id}-{i}", "type": "puzzles", "day": 0, "title": name,
                      "info": f"{len(own)} Aufgaben", "puzzles": own})
-    sets.append({"id": f"X-{a.id}-fehler", "type": "review", "day": 0, "title": "Fehler",
+    sets.append({"id": f"X-{a.id}-fehler", "type": "review", "day": 0, "title": "Fehler in der App",
                  "info": "im Erstversuch falsch gelöst", "of": [s["id"] for s in sets]})
     ids = [p["id"] for p in puzzles]
+    if a.wrong:
+        by_id = {p["id"]: p for p in puzzles}
+        wanted = [f"X-{a.id}-{group.strip()}-{int(nr):02d}" for part in a.wrong.split(";")
+                  for group, numbers in [part.split(":")] for nr in numbers.split(",")]
+        if missing := [w for w in wanted if w not in by_id]:
+            raise SystemExit(f"Nicht gefunden: {missing}")
+        sets.insert(0, {"id": f"X-{a.id}-test", "type": "puzzles", "day": 0, "title": "Fehler aus dem Test",
+                        "info": f"{len(wanted)} Aufgaben", "puzzles": [by_id[w] for w in wanted]})
     assert len(ids) == len(set(ids)), "Aufgabennummern sind nicht eindeutig"
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps({"format": "trainingsplan-extra", "id": f"X-{a.id}", "title": a.title,
